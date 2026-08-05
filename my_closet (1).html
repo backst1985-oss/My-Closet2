@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Closet - デイリーワードローブ＆洋服管理</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800 pb-20 md:pb-10">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // カテゴリ定義
+        const CATEGORIES = [
+            { id: 'tops', name: 'トップス', icon: '👕', color: 'bg-blue-50 text-blue-600 border-blue-200' },
+            { id: 'bottoms', name: 'パンツ・スカート', icon: '👖', color: 'bg-emerald-50 text-emerald-600 border-emerald-200' },
+            { id: 'outer', name: 'アウター', icon: '🧥', color: 'bg-amber-50 text-amber-600 border-amber-200' },
+            { id: 'shoes', name: 'シューズ', icon: '👟', color: 'bg-purple-50 text-purple-600 border-purple-200' },
+            { id: 'bags', name: 'バッグ', icon: '👜', color: 'bg-rose-50 text-rose-600 border-rose-200' },
+            { id: 'accessories', name: '小物・アクセ', icon: '⌚', color: 'bg-indigo-50 text-indigo-600 border-indigo-200' },
+            { id: 'other', name: 'その他', icon: '🏷️', color: 'bg-slate-50 text-slate-600 border-slate-200' },
+        ];
+
+        // 季節定義
+        const SEASONS = [
+            { id: 'spring', name: '春' },
+            { id: 'summer', name: '夏' },
+            { id: 'autumn', name: '秋' },
+            { id: 'winter', name: '冬' },
+            { id: 'all', name: 'オールシーズン' },
+        ];
+
+        const INITIAL_ITEMS = [
+            {
+                id: '1',
+                name: 'ヘビーウェイトオーバーサイズTシャツ',
+                brand: 'UNIQLO',
+                category: 'tops',
+                price: 1990,
+                purchaseDate: '2023-05-15',
+                seasons: ['spring', 'summer'],
+                wearCount: 32,
+                favorite: true,
+                memo: '生地が厚手で型崩れしにくい。着心地最高。',
+                imageUrl: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=500&auto=format&fit=crop&q=60'
+            },
+            {
+                id: '2',
+                name: 'ストレッチスリムテーパードデニム',
+                brand: 'GU',
+                category: 'bottoms',
+                price: 2990,
+                purchaseDate: '2023-09-01',
+                seasons: ['spring', 'autumn', 'winter'],
+                wearCount: 48,
+                favorite: true,
+                memo: 'シルエットが綺麗な定番デニム。洗うと味が出る。',
+                imageUrl: 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=500&auto=format&fit=crop&q=60'
+            },
+            {
+                id: '3',
+                name: 'ウールブレンド テーラードジャケット',
+                brand: 'ZARA',
+                category: 'outer',
+                price: 12900,
+                purchaseDate: '2022-11-20',
+                seasons: ['autumn', 'winter'],
+                wearCount: 18,
+                favorite: false,
+                memo: '少しキレイめに見せたい仕事・デート用。',
+                imageUrl: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=500&auto=format&fit=crop&q=60'
+            },
+            {
+                id: '4',
+                name: 'キャンバスオールスター ハイカット',
+                brand: 'CONVERSE',
+                category: 'shoes',
+                price: 7150,
+                purchaseDate: '2023-03-10',
+                seasons: ['all'],
+                wearCount: 65,
+                favorite: true,
+                memo: '何にでも合わせやすい万能スニーカー。',
+                imageUrl: 'https://images.unsplash.com/photo-1607522370275-f14206abe5d3?w=500&auto=format&fit=crop&q=60'
+            },
+            {
+                id: '5',
+                name: 'リアルレザー ショルダーバッグ',
+                brand: '革工房 nano',
+                category: 'bags',
+                price: 18500,
+                purchaseDate: '2022-01-15',
+                seasons: ['all'],
+                wearCount: 110,
+                favorite: true,
+                memo: '経年変化が楽しめる本革バッグ。',
+                imageUrl: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=500&auto=format&fit=crop&q=60'
+            }
+        ];
+
+        // サンプル画像プリセット
+        const SAMPLE_IMAGES = [
+            { name: 'Tシャツ', url: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=500&auto=format&fit=crop&q=60' },
+            { name: 'シャツ', url: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=500&auto=format&fit=crop&q=60' },
+            { name: 'ニット', url: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=500&auto=format&fit=crop&q=60' },
+            { name: 'デニム', url: 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=500&auto=format&fit=crop&q=60' },
+            { name: 'パンツ', url: 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=500&auto=format&fit=crop&q=60' },
+            { name: 'ジャケット', url: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=500&auto=format&fit=crop&q=60' },
+            { name: 'コート', url: 'https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=500&auto=format&fit=crop&q=60' },
+            { name: 'スニーカー', url: 'https://images.unsplash.com/photo-1607522370275-f14206abe5d3?w=500&auto=format&fit=crop&q=60' },
+            { name: '革靴', url: 'https://images.unsplash.com/photo-1614252235316-8c857d38b5f4?w=500&auto=format&fit=crop&q=60' },
+            { name: 'バッグ', url: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=500&auto=format&fit=crop&q=60' },
+            { name: 'キャップ', url: 'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=500&auto=format&fit=crop&q=60' },
+        ];
+
+        const Icon = ({ name, className = "w-5 h-5" }) => {
+            const icons = {
+                plus: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />,
+                search: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />,
+                filter: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />,
+                heart: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />,
+                heartFilled: <path fill="currentColor" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" />,
+                trash: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />,
+                edit: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />,
+                chart: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />,
+                shirt: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />,
+                sparkles: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />,
+                x: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />,
+                calendar: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />,
+                tag: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />,
+                yen: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />,
+                repeat: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />,
+                image: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />,
+                arrowUp: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />,
+                arrowDown: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />,
+                check: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />,
+            };
+
+            return (
+                <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    {icons[name] || null}
+                </svg>
+            );
+        };
+
+        const ItemCard = ({ item, onWearIncrement, onClick, onToggleFavorite }) => {
+            const categoryObj = CATEGORIES.find(c => c.id === item.category);
+            const costPerWear = item.wearCount > 0 ? Math.round(item.price / item.wearCount) : item.price;
+
+            // 着用回数に応じたお得度カラー
+            const getCpwBadge = () => {
+                if (item.wearCount === 0) return { text: '未着用', class: 'bg-slate-100 text-slate-600' };
+                if (costPerWear <= 100) return { text: `¥${costPerWear.toLocaleString()}/回 (最高コスパ!)`, class: 'bg-emerald-100 text-emerald-800 font-bold' };
+                if (costPerWear <= 500) return { text: `¥${costPerWear.toLocaleString()}/回 (高コスパ)`, class: 'bg-teal-100 text-teal-800' };
+                return { text: `¥${costPerWear.toLocaleString()}/回`, class: 'bg-slate-100 text-slate-700' };
+            };
+
+            const cpwBadge = getCpwBadge();
+
+            return (
+                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col group relative">
+                    {/* 画像領域 */}
+                    <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden cursor-pointer" onClick={() => onClick(item)}>
+                        {item.imageUrl ? (
+                            <img 
+                                src={item.imageUrl} 
+                                alt={item.name} 
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
+                                onError={(e) => {
+                                    e.target.onerror = null; 
+                                    e.target.src = 'https://placehold.co/400x300/f1f5f9/94a3b8?text=No+Image';
+                                }}
+                            />
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center text-4xl bg-slate-100">
+                                {categoryObj ? categoryObj.icon : '👕'}
+                            </div>
+                        )}
+
+                        {/* カテゴリバッジ */}
+                        <span className={`absolute top-2 left-2 px-2.5 py-1 rounded-full text-xs font-medium border shadow-sm backdrop-blur-md ${categoryObj ? categoryObj.color : 'bg-slate-100 text-slate-700'}`}>
+                            {categoryObj ? categoryObj.icon : '🏷️'} {categoryObj ? categoryObj.name : 'その他'}
+                        </span>
+
+                        {/* お気に入りボタン */}
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleFavorite(item.id);
+                            }}
+                            className="absolute top-2 right-2 p-2 rounded-full bg-white/80 hover:bg-white text-rose-500 shadow-sm backdrop-blur-md transition-transform active:scale-95"
+                            title="お気に入り"
+                        >
+                            <Icon name={item.favorite ? "heartFilled" : "heart"} className="w-4 h-4" />
+                        </button>
+                    </div>
+
+                    {/* 情報領域 */}
+                    <div className="p-3.5 flex-1 flex flex-col justify-between cursor-pointer" onClick={() => onClick(item)}>
+                        <div>
+                            <div className="text-xs font-semibold text-slate-400 tracking-wider uppercase">{item.brand || 'No Brand'}</div>
+                            <h3 className="font-semibold text-slate-800 text-sm line-clamp-1 mt-0.5" title={item.name}>
+                                {item.name}
+                            </h3>
+                            <div className="mt-2 flex items-baseline justify-between text-xs text-slate-600">
+                                <span className="font-bold text-slate-900 text-sm">¥{item.price.toLocaleString()}</span>
+                                <span className="text-slate-400">{item.purchaseDate ? item.purchaseDate.substring(0, 7) : ''}購入</span>
+                            </div>
+                        </div>
+
+                        {/* 着用回数＆コスパ領域 */}
+                        <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <span className={`px-2 py-0.5 rounded text-[11px] ${cpwBadge.class}`}>
+                                {cpwBadge.text}
+                            </span>
+
+                            {/* 今日着た！ボタン */}
+                            <button
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onWearIncrement(item.id);
+                                }}
+                                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-medium active:scale-95 transition-all"
+                                title="今日の着用記録を+1追加"
+                            >
+                                <Icon name="plus" className="w-3.5 h-3.5" />
+                                <span>着用 ({item.wearCount})</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const AddEditModal = ({ isOpen, onClose, onSave, editingItem }) => {
+            if (!isOpen) return null;
+
+            const [formData, setFormData] = useState({
+                name: '',
+                brand: '',
+                category: 'tops',
+                price: '',
+                purchaseDate: new Date().toISOString().split('T')[0],
+                seasons: ['all'],
+                wearCount: 0,
+                favorite: false,
+                memo: '',
+                imageUrl: ''
+            });
+
+            const [showSampleSelector, setShowSampleSelector] = useState(false);
+
+            useEffect(() => {
+                if (editingItem) {
+                    setFormData({
+                        ...editingItem,
+                        price: editingItem.price.toString(),
+                        wearCount: editingItem.wearCount || 0
+                    });
+                } else {
+                    setFormData({
+                        name: '',
+                        brand: '',
+                        category: 'tops',
+                        price: '',
+                        purchaseDate: new Date().toISOString().split('T')[0],
+                        seasons: ['all'],
+                        wearCount: 0,
+                        favorite: false,
+                        memo: '',
+                        imageUrl: ''
+                    });
+                }
+            }, [editingItem, isOpen]);
+
+            const handleChange = (e) => {
+                const { name, value } = e.target;
+                setFormData(prev => ({ ...prev, [name]: value }));
+            };
+
+            const handleSeasonToggle = (seasonId) => {
+                setFormData(prev => {
+                    let newSeasons = [...prev.seasons];
+                    if (seasonId === 'all') {
+                        return { ...prev, seasons: ['all'] };
+                    }
+                    newSeasons = newSeasons.filter(s => s !== 'all');
+                    if (newSeasons.includes(seasonId)) {
+                        newSeasons = newSeasons.filter(s => s !== seasonId);
+                    } else {
+                        newSeasons.push(seasonId);
+                    }
+                    if (newSeasons.length === 0) newSeasons = ['all'];
+                    return { ...prev, seasons: newSeasons };
+                });
+            };
+
+            // 画像ファイルのBase64変換
+            const handleImageUpload = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        setFormData(prev => ({ ...prev, imageUrl: reader.result }));
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (!formData.name.trim()) return;
+
+                onSave({
+                    ...formData,
+                    id: editingItem ? editingItem.id : Date.now().toString(),
+                    price: Number(formData.price) || 0,
+                    wearCount: Number(formData.wearCount) || 0
+                });
+                onClose();
+            };
+
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+                    <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl my-8 relative">
+                        <div className="flex justify-between items-center pb-4 border-b border-slate-100">
+                            <h2 className="text-lg font-bold text-slate-800">
+                                {editingItem ? '服の情報を編集' : '新しい服を登録'}
+                            </h2>
+                            <button onClick={onClose} className="p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                                <Icon name="x" className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSubmit} className="mt-4 space-y-4 text-sm">
+                            {/* 画像設定 */}
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-600 mb-1.5">写真</label>
+                                <div className="flex gap-3 items-center">
+                                    <div className="w-20 h-20 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center flex-shrink-0 relative">
+                                        {formData.imageUrl ? (
+                                            <img src={formData.imageUrl} className="w-full h-full object-cover" />
+                                        ) : (
+                                            <Icon name="image" className="w-8 h-8 text-slate-300" />
+                                        )}
+                                    </div>
+                                    <div className="space-y-2 flex-1">
+                                        <div className="flex gap-2">
+                                            <label className="cursor-pointer px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition">
+                                                写真を選択
+                                                <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                                            </label>
+                                            <button 
+                                                type="button" 
+                                                onClick={() => setShowSampleSelector(!showSampleSelector)}
+                                                className="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-medium"
+                                            >
+                                                サンプル画像
+                                            </button>
+                                        </div>
+                                        <input 
+                                            type="url" 
+                                            name="imageUrl" 
+                                            value={formData.imageUrl} 
+                                            onChange={handleChange} 
+                                            placeholder="または画像URLを入力"
+                                            className="w-full text-xs px-3 py-1.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* サンプル画像選択パネル */}
+                                {showSampleSelector && (
+                                    <div className="mt-3 p-3 bg-slate-50 rounded-2xl border border-slate-200 grid grid-cols-4 gap-2">
+                                        {SAMPLE_IMAGES.map((img, idx) => (
+                                            <button
+                                                key={idx}
+                                                type="button"
+                                                onClick={() => {
+                                                    setFormData(prev => ({ ...prev, imageUrl: img.url }));
+                                                    setShowSampleSelector(false);
+                                                }}
+                                                className="relative aspect-square rounded-lg overflow-hidden border hover:border-indigo-500 group"
+                                            >
+                                                <img src={img.url} className="w-full h-full object-cover" />
+                                                <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[9px] py-0.5 text-center">{img.name}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* 名前 & ブランド */}
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-600 mb-1">服の名称 <span className="text-rose-500">*</span></label>
+                                    <input 
+                                        type="text" 
+                                        name="name" 
+                                        required
+                                        value={formData.name} 
+                                        onChange={handleChange} 
+                                        placeholder="例: 白Tシャツ"
+                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-600 mb-1">ブランド / 店舗</label>
+                                    <input 
+                                        type="text" 
+                                        name="brand" 
+                                        value={formData.brand} 
+                                        onChange={handleChange} 
+                                        placeholder="例: UNIQLO"
+                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* カテゴリ & 価格 */}
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-600 mb-1">カテゴリ</label>
+                                    <select 
+                                        name="category" 
+                                        value={formData.category} 
+                                        onChange={handleChange}
+                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white"
+                                    >
+                                        {CATEGORIES.map(c => (
+                                            <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-600 mb-1">購入価格 (円)</label>
+                                    <input 
+                                        type="number" 
+                                        name="price" 
+                                        value={formData.price} 
+                                        onChange={handleChange} 
+                                        placeholder="例: 3990"
+                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* 購入時期 & 着用回数初期値 */}
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-600 mb-1">購入時期</label>
+                                    <input 
+                                        type="date" 
+                                        name="purchaseDate" 
+                                        value={formData.purchaseDate} 
+                                        onChange={handleChange} 
+                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-600 mb-1">現在の着用回数</label>
+                                    <input 
+                                        type="number" 
+                                        name="wearCount" 
+                                        value={formData.wearCount} 
+                                        onChange={handleChange} 
+                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* 季節タグ */}
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-600 mb-1.5">着用季節</label>
+                                <div className="flex flex-wrap gap-2">
+                                    {SEASONS.map(s => {
+                                        const isSelected = formData.seasons.includes(s.id);
+                                        return (
+                                            <button
+                                                key={s.id}
+                                                type="button"
+                                                onClick={() => handleSeasonToggle(s.id)}
+                                                className={`px-3 py-1 rounded-xl text-xs font-medium transition ${
+                                                    isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                                }`}
+                                            >
+                                                {s.name}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            {/* メモ */}
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-600 mb-1">メモ (サイズ・素材・お手入れ方法など)</label>
+                                <textarea 
+                                    name="memo" 
+                                    rows="2" 
+                                    value={formData.memo} 
+                                    onChange={handleChange} 
+                                    placeholder="例: Mサイズ、手洗いモードで洗濯する"
+                                    className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                                ></textarea>
+                            </div>
+
+                            <div className="pt-3 flex gap-3">
+                                <button 
+                                    type="button" 
+                                    onClick={onClose}
+                                    className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-medium hover:bg-slate-50 transition"
+                                >
+                                    キャンセル
+                                </button>
+                                <button 
+                                    type="submit"
+                                    className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-medium hover:bg-indigo-700 shadow-md transition"
+                                >
+                                    保存する
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+        const ItemDetailModal = ({ item, onClose, onEdit, onDelete, onWearIncrement }) => {
+            if (!item) return null;
+
+            const [showConfirmDelete, setShowConfirmDelete] = useState(false);
+            const categoryObj = CATEGORIES.find(c => c.id === item.category);
+            const costPerWear = item.wearCount > 0 ? Math.round(item.price / item.wearCount) : item.price;
+
+            const seasonNames = (item.seasons || []).map(s => {
+                const found = SEASONS.find(sec => sec.id === s);
+                return found ? found.name : null;
+            }).filter(Boolean).join(', ');
+
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+                    <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl relative my-8">
+                        {/* 閉じるボタン */}
+                        <button 
+                            onClick={onClose}
+                            className="absolute top-4 right-4 z-10 p-2 rounded-full bg-black/40 text-white hover:bg-black/60 transition"
+                        >
+                            <Icon name="x" className="w-5 h-5" />
+                        </button>
+
+                        {/* 画像表示 */}
+                        <div className="relative aspect-video bg-slate-100">
+                            {item.imageUrl ? (
+                                <img src={item.imageUrl} className="w-full h-full object-cover" />
+                            ) : (
+                                <div className="w-full h-full flex items-center justify-center text-6xl">
+                                    {categoryObj ? categoryObj.icon : '👕'}
+                                </div>
+                            )}
+                            <div className="absolute bottom-3 left-3 flex gap-2">
+                                <span className={`px-3 py-1 rounded-full text-xs font-semibold shadow ${categoryObj ? categoryObj.color : 'bg-slate-100 text-slate-700'}`}>
+                                    {categoryObj ? categoryObj.icon : '🏷️'} {categoryObj ? categoryObj.name : 'その他'}
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* 詳細コンテンツ */}
+                        <div className="p-6 space-y-5">
+                            <div>
+                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">{item.brand || 'No Brand'}</span>
+                                <h2 className="text-xl font-bold text-slate-800">{item.name}</h2>
+                            </div>
+
+                            {/* 重要スペック グリッド */}
+                            <div className="grid grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-100 text-center">
+                                <div>
+                                    <div className="text-[11px] text-slate-400 font-medium">購入価格</div>
+                                    <div className="text-base font-bold text-slate-800 mt-0.5">¥{item.price.toLocaleString()}</div>
+                                </div>
+                                <div>
+                                    <div className="text-[11px] text-slate-400 font-medium">着用回数</div>
+                                    <div className="text-base font-bold text-indigo-600 mt-0.5">{item.wearCount} 回</div>
+                                </div>
+                                <div>
+                                    <div className="text-[11px] text-slate-400 font-medium">1回あたり (CPW)</div>
+                                    <div className="text-base font-bold text-emerald-600 mt-0.5">¥{costPerWear.toLocaleString()}</div>
+                                </div>
+                            </div>
+
+                            {/* 日付・季節 */}
+                            <div className="space-y-2 text-xs text-slate-600">
+                                <div className="flex items-center gap-2">
+                                    <Icon name="calendar" className="w-4 h-4 text-slate-400" />
+                                    <span>購入日: {item.purchaseDate || '未登録'}</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Icon name="tag" className="w-4 h-4 text-slate-400" />
+                                    <span>着用季節: {seasonNames || '未設定'}</span>
+                                </div>
+                            </div>
+
+                            {/* メモ */}
+                            {item.memo && (
+                                <div className="bg-amber-50/60 border border-amber-200/60 p-3.5 rounded-2xl text-xs text-amber-900">
+                                    <div className="font-semibold text-amber-800 mb-1">📝 メモ</div>
+                                    <p className="whitespace-pre-wrap">{item.memo}</p>
+                                </div>
+                            )}
+
+                            {/* 削除確認UI（標準confirmダイアログの代替） */}
+                            {showConfirmDelete ? (
+                                <div className="bg-rose-50 border border-rose-200 p-4 rounded-2xl space-y-3">
+                                    <p className="text-xs font-bold text-rose-800 text-center">本当にこの服を削除しますか？</p>
+                                    <div className="flex gap-2">
+                                        <button 
+                                            onClick={() => setShowConfirmDelete(false)}
+                                            className="flex-1 py-2 bg-white border border-rose-200 text-slate-700 text-xs font-semibold rounded-xl"
+                                        >
+                                            キャンセル
+                                        </button>
+                                        <button 
+                                            onClick={() => onDelete(item.id)}
+                                            className="flex-1 py-2 bg-rose-600 text-white text-xs font-semibold rounded-xl hover:bg-rose-700 shadow-sm"
+                                        >
+                                            削除する
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                /* アクションボタン */
+                                <div className="pt-2 flex items-center justify-between gap-3 border-t border-slate-100">
+                                    <button
+                                        onClick={() => onWearIncrement(item.id)}
+                                        className="flex-1 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition"
+                                    >
+                                        <Icon name="plus" className="w-4 h-4" />
+                                        <span>今日着た！(+1)</span>
+                                    </button>
+                                    <button
+                                        onClick={() => onEdit(item)}
+                                        className="p-3 rounded-2xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium transition"
+                                        title="編集"
+                                    >
+                                        <Icon name="edit" className="w-5 h-5" />
+                                    </button>
+                                    <button
+                                        onClick={() => setShowConfirmDelete(true)}
+                                        className="p-3 rounded-2xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-medium transition"
+                                        title="削除"
+                                    >
+                                        <Icon name="trash" className="w-5 h-5" />
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const StatsView = ({ items }) => {
+            const totalItems = items.length;
+            const totalPrice = items.reduce((acc, cur) => acc + (cur.price || 0), 0);
+            const totalWears = items.reduce((acc, cur) => acc + (cur.wearCount || 0), 0);
+            const avgPrice = totalItems > 0 ? Math.round(totalPrice / totalItems) : 0;
+
+            // カテゴリ別集計
+            const categoryStats = CATEGORIES.map(cat => {
+                const categoryItems = items.filter(i => i.category === cat.id);
+                const count = categoryItems.length;
+                const totalVal = categoryItems.reduce((acc, c) => acc + c.price, 0);
+                return {
+                    ...cat,
+                    count,
+                    totalVal,
+                    percent: totalPrice > 0 ? Math.round((totalVal / totalPrice) * 100) : 0
+                };
+            }).filter(c => c.count > 0);
+
+            // コスパ最高トップ3 (着用回数1以上)
+            const topCpwItems = [...items]
+                .filter(i => i.wearCount > 0)
+                .sort((a, b) => (a.price / a.wearCount) - (b.price / b.wearCount))
+                .slice(0, 3);
+
+            // 未着用アイテム
+            const unwornItems = items.filter(i => i.wearCount === 0);
+
+            return (
+                <div className="space-y-6">
+                    {/* サマリーカード */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                            <div className="text-xs font-medium text-slate-400">総服数</div>
+                            <div className="text-2xl font-bold text-slate-800 mt-1">{totalItems} <span className="text-sm font-normal text-slate-500">着</span></div>
+                        </div>
+                        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                            <div className="text-xs font-medium text-slate-400">総投資額</div>
+                            <div className="text-2xl font-bold text-slate-800 mt-1">¥{totalPrice.toLocaleString()}</div>
+                        </div>
+                        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                            <div className="text-xs font-medium text-slate-400">平均単価</div>
+                            <div className="text-2xl font-bold text-slate-800 mt-1">¥{avgPrice.toLocaleString()}</div>
+                        </div>
+                        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                            <div className="text-xs font-medium text-slate-400">累計着用回数</div>
+                            <div className="text-2xl font-bold text-indigo-600 mt-1">{totalWears} <span className="text-sm font-normal text-slate-500">回</span></div>
+                        </div>
+                    </div>
+
+                    {/* カテゴリ別割合 */}
+                    <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+                        <h3 className="font-bold text-slate-800 text-sm mb-4">カテゴリ別 投資額の割合</h3>
+                        <div className="space-y-3">
+                            {categoryStats.map(cat => (
+                                <div key={cat.id}>
+                                    <div className="flex justify-between text-xs mb-1 font-medium">
+                                        <span className="text-slate-700">{cat.icon} {cat.name} ({cat.count}着)</span>
+                                        <span className="text-slate-500">¥{cat.totalVal.toLocaleString()} ({cat.percent}%)</span>
+                                    </div>
+                                    <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                                        <div 
+                                            className="bg-indigo-600 h-full rounded-full transition-all duration-500" 
+                                            style={{ width: `${cat.percent}%` }}
+                                        ></div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* コスパ最高ランキング */}
+                    <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+                        <h3 className="font-bold text-slate-800 text-sm mb-4">🏆 コスパ最高アイテム BEST 3 (元を取った服)</h3>
+                        {topCpwItems.length > 0 ? (
+                            <div className="space-y-3">
+                                {topCpwItems.map((item, idx) => {
+                                    const cpw = Math.round(item.price / item.wearCount);
+                                    return (
+                                        <div key={item.id} className="flex items-center gap-3 p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+                                            <div className="w-7 h-7 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-xs">
+                                                {idx + 1}
+                                            </div>
+                                            <img src={item.imageUrl || 'https://placehold.co/100'} className="w-10 h-10 rounded-xl object-cover" />
+                                            <div className="flex-1 min-w-0">
+                                                <div className="font-semibold text-xs text-slate-800 truncate">{item.name}</div>
+                                                <div className="text-[11px] text-slate-400">{item.wearCount}回着用 / ¥{item.price.toLocaleString()}</div>
+                                            </div>
+                                            <div className="text-right">
+                                                <div className="text-xs font-bold text-emerald-600">¥{cpw.toLocaleString()}/回</div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <div className="text-xs text-slate-400 text-center py-4">まだ着用記録がある服がありません。</div>
+                        )}
+                    </div>
+
+                    {/* 未着用注意アラート */}
+                    {unwornItems.length > 0 && (
+                        <div className="bg-rose-50 border border-rose-200 p-4 rounded-3xl text-xs text-rose-800">
+                            <h4 className="font-bold mb-2 flex items-center gap-1.5 text-rose-900">
+                                <span>⚠️ まだ着ていない服 ({unwornItems.length}着)</span>
+                            </h4>
+                            <p className="text-rose-700 mb-3">せっかく購入した服をクローゼットで眠らせていませんか？今日試してみましょう！</p>
+                            <div className="flex gap-2 overflow-x-auto pb-1">
+                                {unwornItems.map(item => (
+                                    <span key={item.id} className="px-2.5 py-1 bg-white rounded-xl text-rose-800 border border-rose-200 whitespace-nowrap font-medium shadow-sm">
+                                        {item.name}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const OutfitView = ({ items, onWearIncrement }) => {
+            const [selectedOutfit, setSelectedOutfit] = useState(null);
+            const [toastMessage, setToastMessage] = useState('');
+
+            const generateRandomOutfit = () => {
+                const tops = items.filter(i => i.category === 'tops');
+                const bottoms = items.filter(i => i.category === 'bottoms');
+                const shoes = items.filter(i => i.category === 'shoes');
+                const outer = items.filter(i => i.category === 'outer');
+
+                const randomTop = tops.length ? tops[Math.floor(Math.random() * tops.length)] : null;
+                const randomBottom = bottoms.length ? bottoms[Math.floor(Math.random() * bottoms.length)] : null;
+                const randomShoes = shoes.length ? shoes[Math.floor(Math.random() * shoes.length)] : null;
+                const randomOuter = outer.length && Math.random() > 0.5 ? outer[Math.floor(Math.random() * outer.length)] : null;
+
+                if (!randomTop && !randomBottom) {
+                    setSelectedOutfit(null);
+                    return;
+                }
+
+                setSelectedOutfit({
+                    top: randomTop,
+                    bottom: randomBottom,
+                    shoes: randomShoes,
+                    outer: randomOuter
+                });
+            };
+
+            const recordOutfitWear = () => {
+                if (!selectedOutfit) return;
+                const ids = [
+                    selectedOutfit.top ? selectedOutfit.top.id : null,
+                    selectedOutfit.bottom ? selectedOutfit.bottom.id : null,
+                    selectedOutfit.shoes ? selectedOutfit.shoes.id : null,
+                    selectedOutfit.outer ? selectedOutfit.outer.id : null
+                ].filter(Boolean);
+
+                ids.forEach(id => onWearIncrement(id));
+                setToastMessage('このコーディネートの服すべての着用回数を+1記録しました！✨');
+                setTimeout(() => setToastMessage(''), 3000);
+            };
+
+            return (
+                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm text-center max-w-xl mx-auto space-y-6">
+                    {toastMessage && (
+                        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold py-2.5 px-4 rounded-2xl animate-fade-in">
+                            {toastMessage}
+                        </div>
+                    )}
+                    <div>
+                        <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                            <Icon name="sparkles" className="w-6 h-6" />
+                        </div>
+                        <h2 className="text-lg font-bold text-slate-800">今日のコーデガチャ</h2>
+                        <p className="text-xs text-slate-500 mt-1">「今日何を着よう？」と迷ったら、クローゼットの中からランダム提案！</p>
+                    </div>
+
+                    <button
+                        onClick={generateRandomOutfit}
+                        className="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition active:scale-98 flex items-center justify-center gap-2"
+                    >
+                        <Icon name="sparkles" className="w-5 h-5" />
+                        <span>コーディネートを提案してもらう</span>
+                    </button>
+
+                    {selectedOutfit && (
+                        <div className="mt-6 pt-6 border-t border-slate-100 space-y-4 text-left">
+                            <h3 className="font-bold text-slate-800 text-sm text-center">✨ 本日のスタイリング結果 ✨</h3>
+                            <div className="grid grid-cols-2 gap-3">
+                                {selectedOutfit.top && (
+                                    <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/60 flex items-center gap-3">
+                                        <img src={selectedOutfit.top.imageUrl || 'https://placehold.co/100'} className="w-12 h-12 rounded-xl object-cover" />
+                                        <div className="min-w-0 flex-1">
+                                            <span className="text-[10px] text-indigo-600 font-semibold uppercase">トップス</span>
+                                            <div className="text-xs font-bold text-slate-800 truncate">{selectedOutfit.top.name}</div>
+                                        </div>
+                                    </div>
+                                )}
+                                {selectedOutfit.bottom && (
+                                    <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/60 flex items-center gap-3">
+                                        <img src={selectedOutfit.bottom.imageUrl || 'https://placehold.co/100'} className="w-12 h-12 rounded-xl object-cover" />
+                                        <div className="min-w-0 flex-1">
+                                            <span className="text-[10px] text-emerald-600 font-semibold uppercase">ボトムス</span>
+                                            <div className="text-xs font-bold text-slate-800 truncate">{selectedOutfit.bottom.name}</div>
+                                        </div>
+                                    </div>
+                                )}
+                                {selectedOutfit.outer && (
+                                    <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/60 flex items-center gap-3">
+                                        <img src={selectedOutfit.outer.imageUrl || 'https://placehold.co/100'} className="w-12 h-12 rounded-xl object-cover" />
+                                        <div className="min-w-0 flex-1">
+                                            <span className="text-[10px] text-amber-600 font-semibold uppercase">アウター</span>
+                                            <div className="text-xs font-bold text-slate-800 truncate">{selectedOutfit.outer.name}</div>
+                                        </div>
+                                    </div>
+                                )}
+                                {selectedOutfit.shoes && (
+                                    <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/60 flex items-center gap-3">
+                                        <img src={selectedOutfit.shoes.imageUrl || 'https://placehold.co/100'} className="w-12 h-12 rounded-xl object-cover" />
+                                        <div className="min-w-0 flex-1">
+                                            <span className="text-[10px] text-purple-600 font-semibold uppercase">シューズ</span>
+                                            <div className="text-xs font-bold text-slate-800 truncate">{selectedOutfit.shoes.name}</div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <button
+                                onClick={recordOutfitWear}
+                                className="w-full py-2.5 mt-2 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-semibold shadow transition"
+                            >
+                                このコーディネートで着た！（全員+1）
+                            </button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const App = () => {
+            // LocalStorageよりデータを読み込み
+            const [items, setItems] = useState(() => {
+                const saved = localStorage.getItem('my_closet_items');
+                return saved ? JSON.parse(saved) : INITIAL_ITEMS;
+            });
+
+            const [activeTab, setActiveTab] = useState('wardrobe'); // wardrobe, stats, outfit
+            const [selectedCategory, setSelectedCategory] = useState('all');
+            const [selectedSeason, setSelectedSeason] = useState('all');
+            const [searchQuery, setSearchQuery] = useState('');
+            const [sortBy, setSortBy] = useState('newest'); // newest, oldest, priceHigh, priceLow, wearHigh, cpwLow
+
+            const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+            const [editingItem, setEditingItem] = useState(null);
+            const [viewingItem, setViewingItem] = useState(null);
+
+            // LocalStorageに保存
+            useEffect(() => {
+                localStorage.setItem('my_closet_items', JSON.stringify(items));
+            }, [items]);
+
+            // 着用回数+1
+            const handleWearIncrement = (id) => {
+                setItems(prev => prev.map(item => {
+                    if (item.id === id) {
+                        return { ...item, wearCount: (item.wearCount || 0) + 1 };
+                    }
+                    return item;
+                }));
+            };
+
+            // お気に入り切り替え
+            const handleToggleFavorite = (id) => {
+                setItems(prev => prev.map(item => {
+                    if (item.id === id) {
+                        return { ...item, favorite: !item.favorite };
+                    }
+                    return item;
+                }));
+            };
+
+            // 保存（新規・編集）
+            const handleSaveItem = (itemData) => {
+                setItems(prev => {
+                    const exists = prev.some(i => i.id === itemData.id);
+                    if (exists) {
+                        return prev.map(i => i.id === itemData.id ? itemData : i);
+                    }
+                    return [itemData, ...prev];
+                });
+            };
+
+            // 削除
+            const handleDeleteItem = (id) => {
+                setItems(prev => prev.filter(i => i.id !== id));
+                setViewingItem(null);
+            };
+
+            // フィルタリング＆ソート
+            const filteredItems = useMemo(() => {
+                return items.filter(item => {
+                    // カテゴリフィルター
+                    if (selectedCategory !== 'all' && item.category !== selectedCategory) return false;
+                    // 季節フィルター
+                    if (selectedSeason !== 'all' && (!item.seasons || (!item.seasons.includes('all') && !item.seasons.includes(selectedSeason)))) return false;
+                    // 検索クエリ
+                    if (searchQuery.trim()) {
+                        const q = searchQuery.toLowerCase();
+                        const nameMatch = item.name.toLowerCase().includes(q);
+                        const brandMatch = item.brand ? item.brand.toLowerCase().includes(q) : false;
+                        const memoMatch = item.memo ? item.memo.toLowerCase().includes(q) : false;
+                        if (!nameMatch && !brandMatch && !memoMatch) return false;
+                    }
+                    return true;
+                }).sort((a, b) => {
+                    if (sortBy === 'newest') return new Date(b.purchaseDate || 0) - new Date(a.purchaseDate || 0);
+                    if (sortBy === 'oldest') return new Date(a.purchaseDate || 0) - new Date(b.purchaseDate || 0);
+                    if (sortBy === 'priceHigh') return b.price - a.price;
+                    if (sortBy === 'priceLow') return a.price - b.price;
+                    if (sortBy === 'wearHigh') return b.wearCount - a.wearCount;
+                    if (sortBy === 'cpwLow') {
+                        const cpwA = a.wearCount > 0 ? a.price / a.wearCount : a.price;
+                        const cpwB = b.wearCount > 0 ? b.price / b.wearCount : b.price;
+                        return cpwA - cpwB;
+                    }
+                    return 0;
+                });
+            }, [items, selectedCategory, selectedSeason, searchQuery, sortBy]);
+
+            return (
+                <div className="max-w-6xl mx-auto px-4 py-6">
+                    {/* ヘッダー */}
+                    <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                        <div>
+                            <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+                                <span className="text-3xl">🧥</span> My Closet
+                            </h1>
+                            <p className="text-xs text-slate-500 mt-0.5">着回しと値段をかしこく記録するワードローブノート</p>
+                        </div>
+
+                        {/* アクションボタン */}
+                        <div className="flex items-center gap-3">
+                            <button
+                                onClick={() => {
+                                    setEditingItem(null);
+                                    setIsAddModalOpen(true);
+                                }}
+                                className="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition flex items-center gap-2 active:scale-95"
+                            >
+                                <Icon name="plus" className="w-4 h-4" />
+                                <span>服を登録する</span>
+                            </button>
+                        </div>
+                    </header>
+
+                    {/* タブナビゲーション */}
+                    <div className="flex border-b border-slate-200 mb-6 gap-6 text-sm font-bold">
+                        <button
+                            onClick={() => setActiveTab('wardrobe')}
+                            className={`pb-3 border-b-2 transition flex items-center gap-2 ${
+                                activeTab === 'wardrobe' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'
+                            }`}
+                        >
+                            <Icon name="shirt" className="w-4 h-4" />
+                            <span>マイワードローブ ({items.length})</span>
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('stats')}
+                            className={`pb-3 border-b-2 transition flex items-center gap-2 ${
+                                activeTab === 'stats' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'
+                            }`}
+                        >
+                            <Icon name="chart" className="w-4 h-4" />
+                            <span>クローゼット分析</span>
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('outfit')}
+                            className={`pb-3 border-b-2 transition flex items-center gap-2 ${
+                                activeTab === 'outfit' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'
+                            }`}
+                        >
+                            <Icon name="sparkles" className="w-4 h-4" />
+                            <span>今日のコーデ提案</span>
+                        </button>
+                    </div>
+
+                    {/* メインビュー切り替え */}
+                    {activeTab === 'wardrobe' && (
+                        <div>
+                            {/* フィルター＆検索ツールバー */}
+                            <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm mb-6 space-y-3">
+                                <div className="flex flex-col md:flex-row gap-3">
+                                    {/* 検索入力 */}
+                                    <div className="relative flex-1">
+                                        <Icon name="search" className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                                        <input
+                                            type="text"
+                                            value={searchQuery}
+                                            onChange={(e) => setSearchQuery(e.target.value)}
+                                            placeholder="服の名前・ブランド・メモから検索..."
+                                            className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-2xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        />
+                                    </div>
+
+                                    {/* ソート順 */}
+                                    <div className="flex items-center gap-2 text-xs">
+                                        <span className="text-slate-400 font-medium whitespace-nowrap">並び順:</span>
+                                        <select
+                                            value={sortBy}
+                                            onChange={(e) => setSortBy(e.target.value)}
+                                            className="bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        >
+                                            <option value="newest">購入が新しい順</option>
+                                            <option value="oldest">購入が古い順</option>
+                                            <option value="priceHigh">価格が高い順</option>
+                                            <option value="priceLow">価格が安い順</option>
+                                            <option value="wearHigh">着用回数が多い順</option>
+                                            <option value="cpwLow">コスパ順 (1回あたり安)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                {/* カテゴリフィルタータブ */}
+                                <div className="flex gap-1.5 overflow-x-auto pb-1 text-xs">
+                                    <button
+                                        onClick={() => setSelectedCategory('all')}
+                                        className={`px-3 py-1.5 rounded-xl font-semibold whitespace-nowrap transition ${
+                                            selectedCategory === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                        }`}
+                                    >
+                                        すべて ({items.length})
+                                    </button>
+                                    {CATEGORIES.map(cat => {
+                                        const count = items.filter(i => i.category === cat.id).length;
+                                        return (
+                                            <button
+                                                key={cat.id}
+                                                onClick={() => setSelectedCategory(cat.id)}
+                                                className={`px-3 py-1.5 rounded-xl font-semibold whitespace-nowrap transition flex items-center gap-1 ${
+                                                    selectedCategory === cat.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                                }`}
+                                            >
+                                                <span>{cat.icon}</span>
+                                                <span>{cat.name}</span>
+                                                <span className="opacity-60 text-[10px]">({count})</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            {/* アイテム一覧グリッド */}
+                            {filteredItems.length > 0 ? (
+                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                                    {filteredItems.map(item => (
+                                        <ItemCard
+                                            key={item.id}
+                                            item={item}
+                                            onWearIncrement={handleWearIncrement}
+                                            onToggleFavorite={handleToggleFavorite}
+                                            onClick={(itm) => setViewingItem(itm)}
+                                        />
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 max-w-md mx-auto my-8 space-y-3">
+                                    <div className="text-4xl">🧺</div>
+                                    <h3 className="font-bold text-slate-800">該当する服が見つかりません</h3>
+                                    <p className="text-xs text-slate-500">条件を変更するか、新しい服を登録してください。</p>
+                                    <button
+                                        onClick={() => {
+                                            setSelectedCategory('all');
+                                            setSearchQuery('');
+                                        }}
+                                        className="mt-2 text-xs text-indigo-600 font-semibold hover:underline"
+                                    >
+                                        フィルターをリセット
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {activeTab === 'stats' && <StatsView items={items} />}
+                    {activeTab === 'outfit' && <OutfitView items={items} onWearIncrement={handleWearIncrement} />}
+
+                    {/* 追加・編集モーダル */}
+                    <AddEditModal
+                        isOpen={isAddModalOpen}
+                        onClose={() => {
+                            setIsAddModalOpen(false);
+                            setEditingItem(null);
+                        }}
+                        onSave={handleSaveItem}
+                        editingItem={editingItem}
+                    />
+
+                    {/* 詳細モーダル */}
+                    <ItemDetailModal
+                        item={viewingItem}
+                        onClose={() => setViewingItem(null)}
+                        onEdit={(item) => {
+                            setViewingItem(null);
+                            setEditingItem(item);
+                            setIsAddModalOpen(true);
+                        }}
+                        onDelete={handleDeleteItem}
+                        onWearIncrement={handleWearIncrement}
+                    />
+                </div>
+            );
+        };
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
